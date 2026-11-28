@@ -1,0 +1,2 @@
+# Copy to terraform.tfvars and put your own IP (curl ifconfig.me). terraform.tfvars is in .gitignore
+my_ip = "147.235.197.115/32"
