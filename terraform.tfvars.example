@@ -1,2 +1,13 @@
-# Copy to terraform.tfvars and put your own IP (curl ifconfig.me). terraform.tfvars is in .gitignore
-my_ip = "147.235.197.115/32"
+# Copy to terraform.tfvars and set your own values. terraform.tfvars is in .gitignore.
+# Find your IP with: curl -s ifconfig.me
+my_ip = "x.x.x.x/32"
+
+# How many instances and their names (one instance per name):
+# instance_names = ["builder"]
+# instance_names = ["builder", "builder-2", "test-server"]
+
+# Optional overrides (defaults are in vars.tf):
+# name_prefix      = "builder"
+# instance_type    = "t3.micro"
+# root_volume_size = 20
+# ingress_ports    = { ssh = 22, app = 5001 }
