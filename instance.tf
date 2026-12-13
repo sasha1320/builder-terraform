@@ -29,4 +29,23 @@ resource "aws_instance" "builder" {
   }
 
   tags = merge(var.tags, { Name = each.key })
+
+  # SSH connection to this instance, used by remote-exec below
+  connection {
+    type        = "ssh"
+    host        = self.public_ip
+    user        = var.ssh_user
+    private_key = tls_private_key.ssh_key.private_key_pem
+  }
+
+  # user_data installs Docker; remote-exec makes Terraform wait until that
+  # script has finished and checks that Docker really works.
+  # If Docker is not working, terraform apply fails.
+  provisioner "remote-exec" {
+    inline = [
+      "cloud-init status --wait",
+      "sudo docker --version",
+      "sudo docker compose version",
+    ]
+  }
 }
