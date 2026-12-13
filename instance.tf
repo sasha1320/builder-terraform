@@ -1,46 +1,32 @@
-# Latest Ubuntu 22.04 image from Canonical (official owner ID)
+# Latest image that matches the filter, from the given owner
 data "aws_ami" "ubuntu" {
   most_recent = true
-  owners      = ["099720109477"]
+  owners      = [var.ami_owner]
 
   filter {
     name   = "name"
-    values = ["ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"]
+    values = [var.ami_name_filter]
   }
 }
 
+# One instance per name in var.instance_names (for_each).
+# All instances share the same SSH key and security group.
 resource "aws_instance" "builder" {
+  for_each = var.instance_names
+
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = var.instance_type
   key_name                    = aws_key_pair.builder_key.key_name
   vpc_security_group_ids      = [aws_security_group.builder_sg.id]
   associate_public_ip_address = true
 
-  # Runs once on first boot: installs Docker and Docker Compose
-  user_data = file("${path.module}/install-docker.sh")
+  # Runs once on the first boot: installs Docker and Docker Compose.
+  # The result is written to /home/ubuntu/docker-install.log
+  user_data = file("${path.module}/${var.user_data_file}")
 
   root_block_device {
-    volume_size = 20 # GB, room for Docker images
+    volume_size = var.root_volume_size
   }
 
-  tags = {
-    Name = "builder"
-  }
-
-  # Make Terraform wait until the install script has finished,
-  # then check that Docker really works
-  connection {
-    type        = "ssh"
-    host        = self.public_ip
-    user        = "ubuntu"
-    private_key = tls_private_key.ssh_key.private_key_pem
-  }
-
-  provisioner "remote-exec" {
-    inline = [
-      "cloud-init status --wait",
-      "sudo docker --version",
-      "sudo docker compose version",
-    ]
-  }
+  tags = merge(var.tags, { Name = each.key })
 }

@@ -1,6 +1,16 @@
-output "builder_public_ip" {
-  description = "Public IP of the builder instance"
-  value       = aws_instance.builder.public_ip
+# Outputs are maps: instance name -> value, so they work for one or many instances
+
+output "builder_public_ips" {
+  description = "Public IP of every instance"
+  value       = { for name, inst in aws_instance.builder : name => inst.public_ip }
+}
+
+output "ssh_commands" {
+  description = "Ready-to-use SSH command for every instance"
+  value = {
+    for name, inst in aws_instance.builder :
+    name => "ssh -i ${var.private_key_filename} ${var.ssh_user}@${inst.public_ip}"
+  }
 }
 
 output "ssh_private_key_path" {
@@ -15,11 +25,6 @@ output "ssh_key_name" {
 }
 
 output "security_group_id" {
-  description = "ID of the builder security group"
+  description = "ID of the shared security group"
   value       = aws_security_group.builder_sg.id
-}
-
-output "ssh_command" {
-  description = "Ready-to-use SSH command"
-  value       = "ssh -i builder_key.pem ubuntu@${aws_instance.builder.public_ip}"
 }
